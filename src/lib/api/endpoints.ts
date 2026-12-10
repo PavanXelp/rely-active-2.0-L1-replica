@@ -3,6 +3,7 @@ import { env } from '@/lib/env'
 export const BASE_URL = env.VITE_API_URL || 'http://localhost:3002/api/v1'
 
 export const ENDPOINTS = {
+  serviceStatus: `${BASE_URL}/mobile/l1/resident/service-status`,
   auth: {
     login: `${BASE_URL}/mobile/l1/auth/login`,
     profile: `${BASE_URL}/mobile/l1/auth/profile`,

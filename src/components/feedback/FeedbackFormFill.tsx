@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import type { FeedbackAnswer, FeedbackQuestion } from '@/lib/types/feedback'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 const DEFAULT_RATING_SCALE = 5
 
@@ -141,6 +142,7 @@ export default function FeedbackFormFill({
   isSubmitting = false,
   onSubmit,
 }: FeedbackFormFillProps) {
+  const { isStopped } = useServiceStatus()
   const [answers, setAnswers] = useState<AnswerMap>(() =>
     Object.fromEntries(initialAnswers.map((a) => [a.questionId, a])),
   )
@@ -186,7 +188,7 @@ export default function FeedbackFormFill({
         </div>
       ))}
 
-      {!readOnly && (
+      {!readOnly && !isStopped && (
         <div className="sticky -bottom-4 -mx-4 bg-background/95 px-4 pt-3 pb-4 backdrop-blur border-t">
           <Button
             type="button"

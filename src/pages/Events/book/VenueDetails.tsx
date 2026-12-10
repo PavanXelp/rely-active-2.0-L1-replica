@@ -8,6 +8,7 @@ import { getFileUrl } from '@/lib/utils'
 import { loadBookingDraft, saveBookingDraft, splitKeyFeatures } from '@/pages/Events/book/bookingState'
 import { VenueServicesSelect } from '@/pages/Events/components/VenueServicesSelect'
 import { toast } from 'sonner'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 const ORANGE = '#F97316'
 
@@ -16,6 +17,7 @@ function getServiceKey(service: L1AddOnService): string {
 }
 
 export default function VenueDetailsPage() {
+  const { isStopped } = useServiceStatus()
   const navigate = useNavigate()
   const { venueId } = useParams<{ venueId: string }>()
   const location = useLocation()
@@ -186,18 +188,20 @@ export default function VenueDetailsPage() {
             />
           </div>
 
-          <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur border-t border-gray-100 z-30">
-            <div className="max-w-md mx-auto">
-              <Button
-                type="button"
-                onClick={handleNext}
-                className="w-full h-12 rounded-2xl text-white font-bold text-base"
-                style={{ backgroundColor: ORANGE }}
-              >
-                Next
-              </Button>
+          {!isStopped && (
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur border-t border-gray-100 z-30">
+              <div className="max-w-md mx-auto">
+                <Button
+                  type="button"
+                  onClick={handleNext}
+                  className="w-full h-12 rounded-2xl text-white font-bold text-base"
+                  style={{ backgroundColor: ORANGE }}
+                >
+                  Next
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
     </div>

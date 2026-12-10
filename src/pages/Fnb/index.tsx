@@ -28,6 +28,8 @@ import type {
   FnbResidentOrderPayload,
 } from '@/lib/types/fnb'
 import { toast } from 'sonner'
+import { PausedTag } from '@/components/serviceStatus/PausedTag'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 type DishObj = FnbDishObj
 type MenuItem = FnbMenuItem
@@ -60,6 +62,8 @@ const exactSlotMatch = (slotName: string | undefined | null, targetSlotKey: stri
 }
 
 export default function FnbPage() {
+  const { isStopped, isPaused, myPaused } = useServiceStatus()
+  const pausedPackage = myPaused('FOOD_PACKAGE')[0]
   const resident = useAuthStore((state) => state.resident)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]!)
   const [activeSlot, setActiveSlot] = useState<string>('breakfast')
@@ -840,6 +844,8 @@ export default function FnbPage() {
           return matched?.name || slotIdOrName
         })
         const displayPkgName = pkg?.packageName || pkg?.name || 'Active Food Package'
+        // Another active package still covers meals, so ordering is only held without one.
+        const orderingPaused = !pkg && !!pausedPackage
 
         return (
           <div className="bg-gradient-to-r from-[#005390] via-blue-700 to-indigo-800 text-white p-5 rounded-3xl shadow-lg relative overflow-hidden space-y-4">
@@ -861,12 +867,15 @@ export default function FnbPage() {
                   <History className="w-3.5 h-3.5 text-blue-200" /> Order History
                 </Button>
 
-                <Button
-                  onClick={handleOpenOrderModal}
-                  className="bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs px-3.5 py-1.5 rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ShoppingCart className="w-4 h-4" /> Make an Order
-                </Button>
+                {!isStopped && (
+                  <Button
+                    onClick={handleOpenOrderModal}
+                    disabled={orderingPaused}
+                    className="bg-amber-400 hover:bg-amber-300 text-neutral-950 font-black text-xs px-3.5 py-1.5 rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ShoppingCart className="w-4 h-4" /> Make an Order
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -880,9 +889,10 @@ export default function FnbPage() {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-blue-200 uppercase tracking-wider flex items-center gap-1">
                   <Utensils className="w-3.5 h-3.5 text-amber-300" /> Active Package
+                  {orderingPaused && <PausedTag />}
                 </span>
                 <span className="text-xs font-black text-white bg-white/15 px-2.5 py-0.5 rounded-lg border border-white/20">
-                  {pkg ? displayPkgName : 'No Active Package'}
+                  {pkg ? displayPkgName : (pausedPackage?.label ?? 'No Active Package')}
                 </span>
               </div>
 
@@ -914,6 +924,10 @@ export default function FnbPage() {
                     })}
                   </div>
                 </div>
+              ) : orderingPaused ? (
+                <p className="text-[10px] text-blue-200 italic">
+                  Your food service is paused, so orders cannot be placed.
+                </p>
               ) : (
                 <p className="text-[10px] text-blue-200 italic">
                   Standard pay-per-item ordering mode active for all meal slots.
@@ -1859,6 +1873,7 @@ export default function FnbPage() {
                       key={order.id}
                       className="bg-gray-50/70 dark:bg-neutral-800/50 border border-gray-200 dark:border-neutral-800 rounded-2xl p-4 space-y-3 shadow-2xs"
                     >
+                      {isPaused(order.id) && <PausedTag />}
                       {/* Order Header: Mode & Status */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">

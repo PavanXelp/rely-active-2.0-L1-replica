@@ -20,6 +20,7 @@ import {
 } from '@/pages/Events/book/bookingState'
 import { toast } from 'sonner'
 import axios from 'axios'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 const ORANGE = '#F97316'
 
@@ -81,6 +82,7 @@ function resolveScheduleDays(draft: VenueBookingDraft): ScheduleDayRow[] {
 }
 
 export default function EventBookingPage() {
+  const { isStopped } = useServiceStatus()
   const navigate = useNavigate()
   const location = useLocation()
   const stateDraft = (location.state as { draft?: VenueBookingDraft } | null)?.draft
@@ -281,15 +283,17 @@ export default function EventBookingPage() {
         />
       </section>
 
-      <Button
-        type="button"
-        disabled={submitting}
-        onClick={() => void handleSubmit()}
-        className="w-full h-12 rounded-2xl text-white font-bold text-sm uppercase tracking-wide"
-        style={{ backgroundColor: ORANGE }}
-      >
-        {submitting ? 'Sending...' : 'Send Request For Quote'}
-      </Button>
+      {!isStopped && (
+        <Button
+          type="button"
+          disabled={submitting}
+          onClick={() => void handleSubmit()}
+          className="w-full h-12 rounded-2xl text-white font-bold text-sm uppercase tracking-wide"
+          style={{ backgroundColor: ORANGE }}
+        >
+          {submitting ? 'Sending...' : 'Send Request For Quote'}
+        </Button>
+      )}
     </div>
   )
 }

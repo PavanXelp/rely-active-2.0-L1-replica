@@ -10,6 +10,7 @@ import { appointmentMobileService } from '@/lib/services/appointmentService'
 import type { L1AppointmentDetail } from '@/lib/types/appointment'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 function formatDateLabel(dateStr: string): string {
   try {
@@ -25,6 +26,7 @@ function formatDateLabel(dateStr: string): string {
 }
 
 export default function AppointmentDetailPage() {
+  const { isStopped } = useServiceStatus()
   const { shiftEmployeeDateId } = useParams<{ shiftEmployeeDateId: string }>()
   const navigate = useNavigate()
 
@@ -281,13 +283,15 @@ export default function AppointmentDetailPage() {
             )}
           </div>
 
-          <Button
-            onClick={() => void handleBook()}
-            disabled={submitting || !canBook}
-            className="w-full rounded-2xl h-11 bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm"
-          >
-            {submitting ? 'Booking...' : 'Book Appointment'}
-          </Button>
+          {!isStopped && (
+            <Button
+              onClick={() => void handleBook()}
+              disabled={submitting || !canBook}
+              className="w-full rounded-2xl h-11 bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm"
+            >
+              {submitting ? 'Booking...' : 'Book Appointment'}
+            </Button>
+          )}
 
           {!canBook && (
             <p className="text-[11px] text-center text-muted-foreground font-medium">

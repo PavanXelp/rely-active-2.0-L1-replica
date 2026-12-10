@@ -10,11 +10,14 @@ import { amenityService } from '@/lib/services/amenityService'
 import type { ResidentAmenity, ResidentAmenityBooking } from '@/lib/types/amenity'
 import { todayYmd } from '@/pages/Medical/components/bookingFormat'
 import { bookingRule, bookingWhen, formatRupees, priceText } from './components/amenityFormat'
+import { PausedTag } from '@/components/serviceStatus/PausedTag'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 const errorMessage = (err: unknown, fallback: string) =>
   (isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message) || fallback
 
 export default function AmenitiesPage() {
+  const { isStopped, isPaused } = useServiceStatus()
   const navigate = useNavigate()
   const [amenities, setAmenities] = useState<ResidentAmenity[]>([])
   const [bookings, setBookings] = useState<ResidentAmenityBooking[]>([])
@@ -105,15 +108,19 @@ export default function AmenitiesPage() {
                         </p>
                       ) : null}
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={cancellingId === booking.id}
-                      onClick={() => void cancel(booking)}
-                      className="shrink-0 rounded-xl border-rose-200 text-rose-600 text-[11px] font-bold"
-                    >
-                      {cancellingId === booking.id ? 'Cancelling…' : 'Cancel'}
-                    </Button>
+                    {isPaused(booking.id) ? (
+                      <PausedTag />
+                    ) : isStopped ? null : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={cancellingId === booking.id}
+                        onClick={() => void cancel(booking)}
+                        className="shrink-0 rounded-xl border-rose-200 text-rose-600 text-[11px] font-bold"
+                      >
+                        {cancellingId === booking.id ? 'Cancelling…' : 'Cancel'}
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               ))
@@ -128,7 +135,7 @@ export default function AmenitiesPage() {
               </p>
             ) : (
               amenities.map((amenity) => {
-                const bookable = amenity.slotBookable && amenity.hasSetup
+                const bookable = !isStopped && amenity.slotBookable && amenity.hasSetup
                 return (
                   <Card
                     key={amenity.amenityId}

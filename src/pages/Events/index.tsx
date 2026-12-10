@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { eventMobileService } from '@/lib/services/eventService'
 import type { L1Event, L1EventRequest } from '@/lib/types/event'
 import { toast } from 'sonner'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 function formatMonth(dateStr: string): string {
   try {
@@ -128,6 +129,7 @@ function EventListRows({ events, onSelect }: { events: L1Event[]; onSelect: (id:
 }
 
 export default function EventsPage() {
+  const { isStopped } = useServiceStatus()
   const navigate = useNavigate()
   const [upcoming, setUpcoming] = useState<L1Event[]>([])
   const [todayEvents, setTodayEvents] = useState<L1Event[]>([])
@@ -265,27 +267,29 @@ export default function EventsPage() {
           )}
         </div>
 
-        <Card
-          onClick={() => navigate('/events/book')}
-          className="rounded-3xl border-2 border-rose-200/80 dark:border-rose-900/40 bg-gradient-to-br from-white via-white to-rose-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 shadow-sm hover:shadow-md hover:border-rose-400 transition-all cursor-pointer group"
-        >
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20 group-hover:scale-105 transition-transform shrink-0">
-                <MapPin className="w-5 h-5" />
+        {!isStopped && (
+          <Card
+            onClick={() => navigate('/events/book')}
+            className="rounded-3xl border-2 border-rose-200/80 dark:border-rose-900/40 bg-gradient-to-br from-white via-white to-rose-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 shadow-sm hover:shadow-md hover:border-rose-400 transition-all cursor-pointer group"
+          >
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20 group-hover:scale-105 transition-transform shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-rose-600 transition-colors">
+                    Book a Venue
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
+                    Reserve community spaces for your event
+                  </p>
+                </div>
               </div>
-              <div>
-                <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-rose-600 transition-colors">
-                  Book a Venue
-                </h4>
-                <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
-                  Reserve community spaces for your event
-                </p>
-              </div>
-            </div>
-            <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-rose-600 group-hover:translate-x-1 transition-all" />
-          </CardContent>
-        </Card>
+              <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-rose-600 group-hover:translate-x-1 transition-all" />
+            </CardContent>
+          </Card>
+        )}
 
         {!loading && bookings.length > 0 && (
           <Card className="rounded-3xl border border-rose-200/60 dark:border-rose-900/40 bg-gradient-to-br from-rose-50/40 via-white to-pink-50/30 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 shadow-sm overflow-hidden">

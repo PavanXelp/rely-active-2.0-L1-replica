@@ -9,6 +9,8 @@ import type { L1EventDetail } from '@/lib/types/event'
 import { getFileUrl } from '@/lib/utils'
 import { toast } from 'sonner'
 import axios from 'axios'
+import { PausedTag } from '@/components/serviceStatus/PausedTag'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 function formatEventDate(dateStr: string): string {
   try {
@@ -35,6 +37,7 @@ function formatEventTime(dateStr: string): string {
 }
 
 export default function EventDetailPage() {
+  const { isStopped, paused } = useServiceStatus()
   const { eventId } = useParams<{ eventId: string }>()
   const navigate = useNavigate()
 
@@ -106,7 +109,9 @@ export default function EventDetailPage() {
   const effectiveSeatCount = Math.min(seatCount, maxSeats)
 
   const alreadyReserved = Boolean(event?.myRegistration)
+  const registrationPaused = paused.some((item) => item.mine && item.eventId === eventId)
   const canReserve =
+    !isStopped &&
     Boolean(event?.allowReservation) &&
     !alreadyReserved &&
     !event?.capacity.isFullyBooked &&
@@ -270,7 +275,9 @@ export default function EventDetailPage() {
           <div className="border-t border-dashed border-border/60 pt-3 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-gray-900 dark:text-white">Reserve your seat</h3>
-              {alreadyReserved ? (
+              {registrationPaused ? (
+                <PausedTag />
+              ) : alreadyReserved ? (
                 <Badge className="bg-emerald-100 text-emerald-800 border-none text-[9px] font-extrabold">
                   <CheckCircle2 className="w-3 h-3 mr-1" /> Reserved
                 </Badge>
@@ -328,28 +335,32 @@ export default function EventDetailPage() {
               <p className="text-xs text-muted-foreground font-medium">
                 {!event.allowReservation
                   ? 'Seat reservation is not enabled for this event.'
-                  : 'No seats are currently available.'}
+                  : isStopped
+                    ? 'Seats cannot be reserved because your services are stopped.'
+                    : 'No seats are currently available.'}
               </p>
             )}
           </div>
         </CardContent>
       </Card>
 
-      <Button
-        onClick={() => void handleReserve()}
-        disabled={!canReserve || submitting}
-        className="w-full h-12 rounded-2xl bg-[#005390] hover:bg-[#004070] text-white font-extrabold text-sm shadow-lg disabled:opacity-50 cursor-pointer"
-      >
-        {submitting
-          ? 'Reserving...'
-          : alreadyReserved
-            ? 'Already Reserved'
-            : !event.allowReservation
-              ? 'Reservation Unavailable'
-              : event.capacity.isFullyBooked
-                ? 'Fully Booked'
-                : 'Reserve Seats'}
-      </Button>
+      {!isStopped && (
+        <Button
+          onClick={() => void handleReserve()}
+          disabled={!canReserve || submitting}
+          className="w-full h-12 rounded-2xl bg-[#005390] hover:bg-[#004070] text-white font-extrabold text-sm shadow-lg disabled:opacity-50 cursor-pointer"
+        >
+          {submitting
+            ? 'Reserving...'
+            : alreadyReserved
+              ? 'Already Reserved'
+              : !event.allowReservation
+                ? 'Reservation Unavailable'
+                : event.capacity.isFullyBooked
+                  ? 'Fully Booked'
+                  : 'Reserve Seats'}
+        </Button>
+      )}
     </div>
   )
 }

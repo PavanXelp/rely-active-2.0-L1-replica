@@ -4,6 +4,7 @@ import { Navigate, NavLink, Outlet } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { usePendingFeedbackCount } from '@/hooks/useFeedback'
 import { useAuthStore } from '@/lib/stores/auth-store'
+import { ServiceStoppedBanner } from '@/components/serviceStatus/ServiceStoppedBanner'
 
 export default function MobileLayout() {
   const token = useAuthStore((state) => state.token)
@@ -65,6 +66,8 @@ export default function MobileLayout() {
             </Button>
           </div>
         </header>
+
+        <ServiceStoppedBanner />
 
         {/* Main Viewport Content Area */}
         <main className="flex-1 overflow-y-auto px-4 py-4 scrollbar-none">

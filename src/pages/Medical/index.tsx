@@ -9,6 +9,7 @@ import { BookingCard } from './components/BookingCard'
 import { compareAttendedDesc, isVisitingBooking, todayYmd } from './components/bookingFormat'
 import { EmptyState } from './components/EmptyState'
 import { MedicalHistoryTab } from './components/MedicalHistoryTab'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 type MedicalTab = 'booking' | 'history'
 
@@ -76,6 +77,7 @@ function BookingSection({
 }
 
 export default function MedicalPage() {
+  const { isStopped } = useServiceStatus()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab: MedicalTab = searchParams.get('tab') === 'history' ? 'history' : 'booking'
@@ -139,14 +141,16 @@ export default function MedicalPage() {
             <h2 className="text-base font-black tracking-tight">Medical</h2>
             <p className="text-[11px] text-blue-100 font-medium">Appointments &amp; health history</p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/medical/book')}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white text-[#005390] text-[11px] font-extrabold shadow-sm hover:bg-blue-50 transition-colors cursor-pointer"
-          >
-            <CalendarPlus className="w-3.5 h-3.5" />
-            Book Appointment
-          </button>
+          {!isStopped && (
+            <button
+              type="button"
+              onClick={() => navigate('/medical/book')}
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white text-[#005390] text-[11px] font-extrabold shadow-sm hover:bg-blue-50 transition-colors cursor-pointer"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" />
+              Book Appointment
+            </button>
+          )}
         </div>
       </div>
 

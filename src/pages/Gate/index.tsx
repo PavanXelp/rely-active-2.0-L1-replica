@@ -4,8 +4,10 @@ import { gateApi, type CreatePreapprovedPayload } from '@/lib/services/gateApi'
 import { useAuthStore } from '@/lib/stores/auth-store'
 
 import { CheckCircle2, XCircle, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 export default function GatePage() {
+  const { isStopped } = useServiceStatus()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [preapproved, setPreapproved] = useState<any[]>([])
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -165,7 +167,6 @@ export default function GatePage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       fetchEntries()
     } else {
-       
       fetchPreapproved()
     }
     fetchWalkins()
@@ -250,7 +251,7 @@ export default function GatePage() {
     setEditingId(item.id)
     setIsCreating(true)
   }
-   
+
   const handleShareWhatsApp = (item: Record<string, unknown>) => {
     const residentName =
       (resident as unknown as Record<string, unknown>)?.username || resident?.firstName || 'A resident'
@@ -405,7 +406,7 @@ export default function GatePage() {
           <h1 className="text-2xl font-bold text-gray-900">Gate and Security</h1>
           <p className="text-sm text-gray-500">Manage your visitors</p>
         </div>
-        {!isCreating && (
+        {!isCreating && !isStopped && (
           <button onClick={() => setIsCreating(true)} className="p-3 bg-[#005390] text-white rounded-full shadow-lg">
             <Plus className="w-5 h-5" />
           </button>
@@ -790,13 +791,15 @@ export default function GatePage() {
                     onChange={(e) => setNewGuest({ ...newGuest, notes: e.target.value })}
                     className="w-full p-2 border rounded-lg text-sm bg-gray-50"
                   />
-                  <button
-                    onClick={handleCreateGuest}
-                    disabled={loading || !newGuest.name}
-                    className="w-full bg-[#005390] text-white p-2 rounded-lg font-semibold text-sm disabled:opacity-50"
-                  >
-                    Save Guest
-                  </button>
+                  {!isStopped && (
+                    <button
+                      onClick={handleCreateGuest}
+                      disabled={loading || !newGuest.name}
+                      className="w-full bg-[#005390] text-white p-2 rounded-lg font-semibold text-sm disabled:opacity-50"
+                    >
+                      Save Guest
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="space-y-3">
@@ -813,12 +816,14 @@ export default function GatePage() {
                         {guest.phone && <p className="text-xs text-gray-500">{guest.phone}</p>}
                         {guest.notes && <p className="text-xs text-gray-400 mt-1">{guest.notes}</p>}
                       </div>
-                      <button
-                        onClick={() => handleDeleteGuest(guest.id)}
-                        className="text-red-500 bg-red-50 p-2 rounded-full hover:bg-red-100"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      {!isStopped && (
+                        <button
+                          onClick={() => handleDeleteGuest(guest.id)}
+                          className="text-red-500 bg-red-50 p-2 rounded-full hover:bg-red-100"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   ))
                 )}
@@ -887,22 +892,24 @@ export default function GatePage() {
                         )}
                       </div>
 
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleUpdateWalkin(walkin.id, 'Rejected')}
-                          disabled={loading}
-                          className="flex-1 p-2 bg-white border border-red-200 text-red-600 rounded-xl font-bold flex justify-center items-center gap-1 hover:bg-red-50"
-                        >
-                          <XCircle className="w-4 h-4" /> Reject
-                        </button>
-                        <button
-                          onClick={() => handleUpdateWalkin(walkin.id, 'Approved')}
-                          disabled={loading}
-                          className="flex-1 p-2 bg-emerald-500 text-white rounded-xl font-bold flex justify-center items-center gap-1 hover:bg-emerald-600 shadow-sm"
-                        >
-                          <CheckCircle2 className="w-4 h-4" /> Approve
-                        </button>
-                      </div>
+                      {!isStopped && (
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => handleUpdateWalkin(walkin.id, 'Rejected')}
+                            disabled={loading}
+                            className="flex-1 p-2 bg-white border border-red-200 text-red-600 rounded-xl font-bold flex justify-center items-center gap-1 hover:bg-red-50"
+                          >
+                            <XCircle className="w-4 h-4" /> Reject
+                          </button>
+                          <button
+                            onClick={() => handleUpdateWalkin(walkin.id, 'Approved')}
+                            disabled={loading}
+                            className="flex-1 p-2 bg-emerald-500 text-white rounded-xl font-bold flex justify-center items-center gap-1 hover:bg-emerald-600 shadow-sm"
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> Approve
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1197,7 +1204,7 @@ export default function GatePage() {
                         </div>
 
                         {/* Actions for Pre-approved Items */}
-                        {!preapproved.isWalkin && activeTab === 'INVITES' && (
+                        {!isStopped && !preapproved.isWalkin && activeTab === 'INVITES' && (
                           <div className="flex justify-end gap-2 border-t pt-3 mt-1">
                             <button
                               onClick={() => handleShareWhatsApp(preapproved)}

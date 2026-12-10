@@ -10,6 +10,7 @@ import { amenityService } from '@/lib/services/amenityService'
 import type { ResidentAmenity, ResidentAmenitySlot, ResidentAmenitySlotsResponse } from '@/lib/types/amenity'
 import { todayYmd } from '@/pages/Medical/components/bookingFormat'
 import { addDaysYmd, bookingRule, daysBetweenYmd, formatRupees, priceText, unitNoun } from './components/amenityFormat'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 const errorMessage = (err: unknown, fallback: string) =>
   (isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message) || fallback
@@ -20,6 +21,7 @@ const dayMon0 = (ymd: string) => (new Date(`${ymd}T00:00:00`).getDay() + 6) % 7
 const DAYS_AHEAD = 21
 
 export default function BookAmenityPage() {
+  const { isStopped } = useServiceStatus()
   const { amenityId = '' } = useParams()
   const navigate = useNavigate()
   const [amenity, setAmenity] = useState<ResidentAmenity | null>(null)
@@ -74,7 +76,8 @@ export default function BookAmenityPage() {
 
   const units = unit === 'SLOT' || !rangeEnd ? 1 : daysBetweenYmd(date, rangeEnd) + (unit === 'FULL_DAY' ? 1 : 0)
   const price = amenity?.isPayable && amenity.price ? amenity.price : null
-  const canBook = !!selected && !selected.isPast && !selected.isBlocked && selected.remainingCount > 0 && units > 0
+  const canBook =
+    !isStopped && !!selected && !selected.isPast && !selected.isBlocked && selected.remainingCount > 0 && units > 0
 
   const book = async () => {
     if (!selected) return

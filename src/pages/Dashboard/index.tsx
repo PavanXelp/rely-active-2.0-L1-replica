@@ -24,10 +24,14 @@ import { Input } from '@/components/ui/input'
 import { useAuthStore } from '@/lib/stores/auth-store'
 import AdCarousel from '@/components/feedback/AdCarousel'
 import { toast } from 'sonner'
+import { PausedServicesCard } from '@/components/serviceStatus/PausedServicesCard'
+import { PausedTag } from '@/components/serviceStatus/PausedTag'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 export default function Dashboard() {
   const resident = useAuthStore((state) => state.resident)
   const navigate = useNavigate()
+  const { myPaused } = useServiceStatus()
 
   const [ticketModalOpen, setTicketModalOpen] = useState(false)
 
@@ -64,6 +68,8 @@ export default function Dashboard() {
     <div className="space-y-5 pb-8 select-none font-sans">
       {/* Property advertisements */}
       <AdCarousel />
+
+      <PausedServicesCard />
 
       {/* Top Welcome Header Banner */}
       <div className="bg-gradient-to-r from-[#005390] via-blue-700 to-indigo-800 text-white p-5 rounded-3xl shadow-lg relative overflow-hidden">
@@ -112,6 +118,7 @@ export default function Dashboard() {
                     <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-[#005390] transition-colors">
                       Food & Beverage (FnB)
                     </h4>
+                    {myPaused('FOOD_PACKAGE', 'FOOD_ORDER').length > 0 && <PausedTag />}
                     <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
                   </div>
                   <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
@@ -244,6 +251,7 @@ export default function Dashboard() {
                     <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-rose-600 transition-colors">
                       Events
                     </h4>
+                    {myPaused('EVENT_REGISTRATION').length > 0 && <PausedTag />}
                     <Badge className="bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-none text-[9px] font-extrabold">
                       2 Upcoming
                     </Badge>
@@ -286,6 +294,8 @@ export default function Dashboard() {
                     <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-teal-600 transition-colors">
                       Medical
                     </h4>
+                    {myPaused('DOCTOR_APPOINTMENT', 'MEDICATION', 'INSULIN', 'CARE_PACKAGE', 'CARE_TASK').length >
+                      0 && <PausedTag />}
                     <Badge className="bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 border-none text-[9px] font-extrabold">
                       Appointments
                     </Badge>
@@ -327,6 +337,7 @@ export default function Dashboard() {
                 <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-amber-700 transition-colors">
                   Amenities
                 </h4>
+                {myPaused('AMENITY_BOOKING').length > 0 && <PausedTag />}
                 <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
                   Book the pool, hall or a guest suite
                 </p>

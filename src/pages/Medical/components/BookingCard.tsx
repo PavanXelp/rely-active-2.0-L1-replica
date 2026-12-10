@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import type { L1MyBooking } from '@/lib/types/appointment'
 import { formatDateLabel, formatDateTime, formatTimeRange } from './bookingFormat'
+import { PausedTag } from '@/components/serviceStatus/PausedTag'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 export function BookingCard({
   booking,
@@ -15,6 +17,7 @@ export function BookingCard({
   onClick?: () => void
   diagnosed?: boolean
 }) {
+  const { isPaused } = useServiceStatus()
   const content = (
     <CardContent className="p-3.5 space-y-2">
       <div className="flex items-start justify-between gap-2">
@@ -25,6 +28,7 @@ export function BookingCard({
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {isPaused(booking.id) && <PausedTag />}
           <Badge className="bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 border-none text-[9px] font-extrabold">
             {diagnosed ? 'DIAGNOSED' : booking.status}
           </Badge>

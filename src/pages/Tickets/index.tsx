@@ -29,6 +29,7 @@ import { useAuthStore } from '@/lib/stores/auth-store'
 import { apiClient } from '@/lib/api/client'
 import { ENDPOINTS } from '@/lib/api/endpoints'
 import { toast } from 'sonner'
+import { useServiceStatus } from '@/hooks/useServiceStatus'
 
 export interface ResidentTicket {
   id: string
@@ -115,6 +116,7 @@ const IN_FLAT_DEPARTMENTS: Record<string, string[]> = {
 }
 
 export default function TicketsPage() {
+  const { isStopped } = useServiceStatus()
   const resident = useAuthStore((state) => state.resident)
   const unitLabel = resident?.unitNumber ? `Flat ${resident.unitNumber}` : 'Flat A-11'
 
@@ -393,15 +395,17 @@ export default function TicketsPage() {
             </div>
           </div>
 
-          <Button
-            onClick={() => {
-              setIsCreateModalOpen(true)
-              setCreateStep(1)
-            }}
-            className="bg-white text-[#005390] hover:bg-blue-50 font-extrabold text-xs rounded-xl px-3 py-1.5 shadow-sm transition-all cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 mr-1" /> Raise Ticket
-          </Button>
+          {!isStopped && (
+            <Button
+              onClick={() => {
+                setIsCreateModalOpen(true)
+                setCreateStep(1)
+              }}
+              className="bg-white text-[#005390] hover:bg-blue-50 font-extrabold text-xs rounded-xl px-3 py-1.5 shadow-sm transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 mr-1" /> Raise Ticket
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1026,7 +1030,7 @@ export default function TicketsPage() {
             })()}
 
             {/* Action Buttons for Active Ticket: Update TAT & Escalate Ticket */}
-            {selectedTicket.status !== 'CLOSED' && selectedTicket.status !== 'RESOLVED' && (
+            {!isStopped && selectedTicket.status !== 'CLOSED' && selectedTicket.status !== 'RESOLVED' && (
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
                 <Button
                   type="button"
