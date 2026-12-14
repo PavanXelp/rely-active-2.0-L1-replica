@@ -50,6 +50,7 @@ export const ENDPOINTS = {
       detail: (id: string) => `${BASE_URL}/mobile/l1/medical/appointments/${id}`,
       book: (id: string) => `${BASE_URL}/mobile/l1/medical/appointments/${id}/book`,
     },
+    medications: `${BASE_URL}/mobile/l1/medical/medications`,
     history: {
       latest: `${BASE_URL}/mobile/l1/medical/history`,
       byDate: (date: string) => `${BASE_URL}/mobile/l1/medical/history/diagnoses?date=${encodeURIComponent(date)}`,

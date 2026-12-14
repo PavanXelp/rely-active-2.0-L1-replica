@@ -1,7 +1,7 @@
 import { Pause } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export function PausedTag({ className }: { className?: string }) {
+export function PausedTag({ className, label = 'Paused' }: { className?: string; label?: string }) {
   return (
     <span
       className={cn(
@@ -9,7 +9,7 @@ export function PausedTag({ className }: { className?: string }) {
         className,
       )}
     >
-      <Pause className="h-2.5 w-2.5" /> Paused
+      <Pause className="h-2.5 w-2.5" /> {label}
     </span>
   )
 }

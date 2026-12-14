@@ -9,9 +9,10 @@ import { BookingCard } from './components/BookingCard'
 import { compareAttendedDesc, isVisitingBooking, todayYmd } from './components/bookingFormat'
 import { EmptyState } from './components/EmptyState'
 import { MedicalHistoryTab } from './components/MedicalHistoryTab'
+import { MedicationTab } from './components/MedicationTab'
 import { useServiceStatus } from '@/hooks/useServiceStatus'
 
-type MedicalTab = 'booking' | 'history'
+type MedicalTab = 'booking' | 'history' | 'medication'
 
 const ACTIVE_STATUSES = ['CONFIRMED', 'PENDING']
 const ATTENDED_PREVIEW_LIMIT = 2
@@ -80,7 +81,8 @@ export default function MedicalPage() {
   const { isStopped } = useServiceStatus()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab: MedicalTab = searchParams.get('tab') === 'history' ? 'history' : 'booking'
+  const tabParam = searchParams.get('tab')
+  const activeTab: MedicalTab = tabParam === 'history' || tabParam === 'medication' ? tabParam : 'booking'
   const [bookings, setBookings] = useState<L1MyBooking[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -169,10 +171,19 @@ export default function MedicalPage() {
         >
           History
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('medication')}
+          className={tabButtonClass(activeTab === 'medication')}
+        >
+          Medication
+        </button>
       </div>
 
       {activeTab === 'history' ? (
         <MedicalHistoryTab />
+      ) : activeTab === 'medication' ? (
+        <MedicationTab />
       ) : loading ? (
         <Card className="rounded-3xl border border-border/60 p-8 text-center text-muted-foreground">
           <p className="text-xs font-semibold">Loading...</p>
