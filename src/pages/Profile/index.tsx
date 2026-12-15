@@ -24,6 +24,14 @@ import { ENDPOINTS } from '@/lib/api/endpoints'
 import { useAuthStore, type ResidentUser } from '@/lib/stores/auth-store'
 import { toast } from 'sonner'
 
+const RESIDENT_TYPE_LABEL: Record<string, string> = {
+  RIGHT_TO_LIVE: 'Right To Live',
+  RENTAL: 'Rental',
+  SHORT_STAY: 'Short stay',
+  FAMILY_MEMBER: 'Family member',
+  GUARDIAN: 'Guardian',
+}
+
 export interface FoodPackageDetails {
   id?: string
   name?: string
@@ -194,7 +202,7 @@ export default function ProfilePage() {
                   {profile?.status || 'Active'}
                 </span>
                 <span className="text-[9px] font-extrabold bg-white/20 text-white px-2 py-0.5 rounded-full uppercase">
-                  {profile?.residentType || 'Resident'}
+                  {RESIDENT_TYPE_LABEL[profile?.residentType ?? ''] ?? profile?.residentType ?? 'Resident'}
                 </span>
               </div>
             </div>
