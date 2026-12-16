@@ -53,6 +53,13 @@ export interface ResidentAmenityBooking {
   unitPrice: number | null
   chargeAmount: number | null
   status: 'BOOKED' | 'CANCELLED'
+  /** Booking number (AMN-YYMMDD-XXXX), shown to the amenity staff when the QR cannot be scanned. */
+  bookingRef?: string | null
+  /** QR payload for the resident's pass; null once arrived or cancelled. */
+  qrCode?: string | null
+  /** Checked in by the amenity staff (the booking can no longer be cancelled). */
+  arrived?: boolean
+  arrivedAt?: string | null
 }
 
 export interface CreateAmenityBookingPayload {

@@ -83,7 +83,7 @@ export default function BookAmenityPage() {
     if (!selected) return
     try {
       setBooking(true)
-      const { message } = await amenityService.book(amenityId, {
+      const { message, booking: created } = await amenityService.book(amenityId, {
         date,
         ...(unit === 'SLOT'
           ? { startMinutes: selected.startMinutes }
@@ -91,8 +91,13 @@ export default function BookAmenityPage() {
             ? { checkOutDate: rangeEnd }
             : { endDate: rangeEnd }),
       })
-      toast.success(message || 'Booked')
-      navigate('/amenities')
+      if (created?.qrCode) {
+        // My bookings opens the new pass ("Slot booked") instead of a toast.
+        navigate('/amenities', { state: { justBooked: created } })
+      } else {
+        toast.success(message || 'Booked')
+        navigate('/amenities')
+      }
     } catch (err) {
       toast.error(errorMessage(err, 'Booking failed'))
     } finally {
