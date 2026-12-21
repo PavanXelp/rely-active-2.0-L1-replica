@@ -59,6 +59,14 @@ export const ENDPOINTS = {
   advertisements: {
     list: `${BASE_URL}/mobile/l1/advertisements`,
   },
+  /** Medical emergencies raised from the resident app. */
+  medicalTickets: {
+    list: `${BASE_URL}/mobile/l1/medical-tickets`,
+    types: `${BASE_URL}/mobile/l1/medical-tickets/emergency-types`,
+    detail: (id: string) => `${BASE_URL}/mobile/l1/medical-tickets/${encodeURIComponent(id)}`,
+    cancel: (id: string) => `${BASE_URL}/mobile/l1/medical-tickets/${encodeURIComponent(id)}/cancel`,
+    feedback: (id: string) => `${BASE_URL}/mobile/l1/medical-tickets/${encodeURIComponent(id)}/feedback`,
+  },
   amenities: {
     list: `${BASE_URL}/mobile/l1/amenities`,
     slots: (amenityId: string, date: string) =>

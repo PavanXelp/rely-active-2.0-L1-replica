@@ -22,6 +22,8 @@ import FeedbackFormPage from '@/pages/Notifications/FeedbackForm'
 import BillsPage from '@/pages/Bills'
 import AmenitiesPage from '@/pages/Amenities'
 import BookAmenityPage from '@/pages/Amenities/BookAmenity'
+import MedicalEmergencyPage from '@/pages/MedicalEmergency'
+import MedicalEmergencyDetailPage from '@/pages/MedicalEmergency/Detail'
 
 export default function MobileRouter() {
   return (
@@ -48,6 +50,8 @@ export default function MobileRouter() {
         <Route path="notifications/feedback/:id" element={<FeedbackFormPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="bills" element={<BillsPage />} />
+        <Route path="medical-emergency" element={<MedicalEmergencyPage />} />
+        <Route path="medical-emergency/:id" element={<MedicalEmergencyDetailPage />} />
         <Route path="amenities" element={<AmenitiesPage />} />
         <Route path="amenities/:amenityId" element={<BookAmenityPage />} />
       </Route>

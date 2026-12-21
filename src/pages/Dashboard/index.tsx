@@ -16,6 +16,7 @@ import {
   X,
   Stethoscope,
   ReceiptIndianRupee,
+  Siren,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,6 +71,22 @@ export default function Dashboard() {
       <AdCarousel />
 
       <PausedServicesCard />
+
+      {/* Medical emergency: one tap to the request screen */}
+      <button
+        type="button"
+        onClick={() => navigate('/medical-emergency')}
+        className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-rose-600 to-red-700 p-4 text-left text-white shadow-lg shadow-rose-600/20"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+          <Siren className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-black">Medical emergency</span>
+          <span className="block text-[11px] text-rose-100">Get the on-duty doctor or nurse to you now</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0" />
+      </button>
 
       {/* Top Welcome Header Banner */}
       <div className="bg-gradient-to-r from-[#005390] via-blue-700 to-indigo-800 text-white p-5 rounded-3xl shadow-lg relative overflow-hidden">
