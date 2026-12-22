@@ -160,6 +160,15 @@ export default function MedicalEmergencyDetailPage() {
             </Card>
           )}
 
+          {t.assignmentInstruction && (
+            <Card className="rounded-2xl border-sky-200 bg-sky-50">
+              <CardContent className="space-y-1 p-4">
+                <p className="text-[11px] font-bold uppercase text-muted-foreground">Instructions from medical team</p>
+                <p className="whitespace-pre-line text-xs text-gray-800">{t.assignmentInstruction}</p>
+              </CardContent>
+            </Card>
+          )}
+
           {t.status === 'CLOSED' &&
             (t.resolutionNotes || t.resolutionAudio || (t.resolutionPhotos ?? []).length > 0) && (
               <Card className="rounded-2xl">

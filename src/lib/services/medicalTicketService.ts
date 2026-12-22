@@ -27,6 +27,7 @@ export interface ResidentMedicalTicket {
   raisedByName: string | null
   assignee: { id: string; name: string; roleLabel: string; phone: string | null; photoUrl: string | null } | null
   assignedAt: string | null
+  assignmentInstruction?: string | null
   acknowledgedAt: string | null
   workStartedAt: string | null
   closedAt: string | null
