@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   Utensils,
@@ -13,57 +13,44 @@ import {
   QrCode,
   CheckCircle2,
   Wrench,
-  X,
   Stethoscope,
   ReceiptIndianRupee,
   Siren,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { useAuthStore } from '@/lib/stores/auth-store'
+import { flatNumberOf, useAuthStore } from '@/lib/stores/auth-store'
 import AdCarousel from '@/components/feedback/AdCarousel'
-import { toast } from 'sonner'
 import { PausedServicesCard } from '@/components/serviceStatus/PausedServicesCard'
 import { PausedTag } from '@/components/serviceStatus/PausedTag'
 import { useServiceStatus } from '@/hooks/useServiceStatus'
+import { apiClient } from '@/lib/api/client'
+import { ENDPOINTS } from '@/lib/api/endpoints'
+import type { ResidentTicket } from '@/pages/Tickets'
+import { statusLabel } from '@/pages/Tickets/ticketText'
 
 export default function Dashboard() {
   const resident = useAuthStore((state) => state.resident)
   const navigate = useNavigate()
   const { myPaused } = useServiceStatus()
 
-  const [ticketModalOpen, setTicketModalOpen] = useState(false)
-
-  // Quick ticket form state
-  const [ticketTitle, setTicketTitle] = useState('')
-  const [ticketCategory, setTicketCategory] = useState('Maintenance')
-  const [ticketsList, setTicketsList] = useState([
-    { id: 'TCK-101', title: 'A/C Filter Cleaning', category: 'Maintenance', status: 'In Progress', date: 'Today' },
-  ])
+  const token = useAuthStore((state) => state.token)
+  const tickets = useQuery({
+    // Keyed by the token so the next person to sign in never sees this one's tickets.
+    queryKey: ['tickets', token],
+    queryFn: async () => (await apiClient.get<{ data: ResidentTicket[] }>(ENDPOINTS.tickets.list)).data.data,
+    enabled: !!token,
+    refetchOnMount: 'always',
+  })
+  // Newest first, as the server sends them.
+  const activeTickets = tickets.data?.filter((t) => t.status !== 'CLOSED')
+  const latestTicket = activeTickets?.[0]
 
   const todayFormatted = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
   })
-
-  const handleCreateTicket = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!ticketTitle.trim()) return
-    const newTck = {
-      id: `TCK-${Math.floor(100 + Math.random() * 900)}`,
-      title: ticketTitle.trim(),
-      category: ticketCategory,
-      status: 'Open',
-      date: 'Just now',
-    }
-    setTicketsList([newTck, ...ticketsList])
-    setTicketTitle('')
-    setTicketModalOpen(false)
-    toast.success(`Ticket #${newTck.id} created successfully!`)
-  }
 
   return (
     <div className="space-y-5 pb-8 select-none font-sans">
@@ -104,7 +91,7 @@ export default function Dashboard() {
           <div>
             <h2 className="text-xl font-black tracking-tight">Welcome back, {resident?.firstName || 'Resident'}! 👋</h2>
             <p className="text-xs text-blue-100 mt-0.5">
-              Unit {resident?.unitNumber || 'A-11'} • Rely Active Community Companion
+              {flatNumberOf(resident) && `Unit ${flatNumberOf(resident)} • `}Rely Active Community Companion
             </p>
           </div>
         </div>
@@ -184,9 +171,11 @@ export default function Dashboard() {
                     <h4 className="font-extrabold text-sm text-gray-900 dark:text-white group-hover:text-amber-600 transition-colors">
                       Tickets & Maintenance
                     </h4>
-                    <Badge className="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-none text-[9px] font-extrabold">
-                      {ticketsList.length} Active
-                    </Badge>
+                    {!!activeTickets?.length && (
+                      <Badge className="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-none text-[9px] font-extrabold">
+                        {activeTickets.length} Active
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-[11px] text-muted-foreground font-medium mt-0.5">
                     Raise support tickets, plumbing, & electric issues
@@ -196,18 +185,24 @@ export default function Dashboard() {
               <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
             </div>
 
-            {ticketsList.length > 0 && (
+            {latestTicket ? (
               <div className="bg-white/90 dark:bg-slate-800/90 rounded-xl p-2.5 flex items-center justify-between border border-amber-100 dark:border-amber-900/30 text-xs">
                 <div className="flex items-center gap-2">
                   <Wrench className="w-3.5 h-3.5 text-amber-500" />
                   <span className="font-bold text-gray-800 dark:text-gray-200 truncate max-w-[180px]">
-                    {ticketsList[0].title}
+                    {latestTicket.title}
                   </span>
                 </div>
                 <Badge variant="outline" className="text-[9px] font-bold text-amber-600 border-amber-300">
-                  {ticketsList[0].status}
+                  {statusLabel(latestTicket.status)}
                 </Badge>
               </div>
+            ) : (
+              !tickets.isPending && (
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  {activeTickets ? 'No active tickets' : 'Could not load your tickets'}
+                </p>
+              )
             )}
           </CardContent>
         </Card>
@@ -410,81 +405,6 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Ticket Modal Overlay */}
-      {ticketModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-gray-200 dark:border-slate-800 space-y-4 animate-in fade-in zoom-in duration-200">
-            <div className="flex items-center justify-between border-b pb-3 border-gray-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Ticket className="w-5 h-5 text-amber-500" />
-                <h3 className="font-black text-sm">Raise Helpdesk Ticket</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTicketModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTicket} className="space-y-3">
-              <div className="space-y-1">
-                <label htmlFor="ticket-title-input" className="text-[11px] font-bold text-gray-700 dark:text-gray-300">
-                  Issue Title / Summary
-                </label>
-                <Input
-                  id="ticket-title-input"
-                  type="text"
-                  placeholder="e.g. Water leak in bathroom"
-                  value={ticketTitle}
-                  onChange={(e) => setTicketTitle(e.target.value)}
-                  className="h-10 text-xs rounded-xl"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="ticket-category-select"
-                  className="text-[11px] font-bold text-gray-700 dark:text-gray-300"
-                >
-                  Category
-                </label>
-                <select
-                  id="ticket-category-select"
-                  value={ticketCategory}
-                  onChange={(e) => setTicketCategory(e.target.value)}
-                  className="w-full h-10 bg-background border border-input rounded-xl px-3 text-xs font-semibold"
-                >
-                  <option value="Maintenance">Maintenance / Repair</option>
-                  <option value="Plumbing">Plumbing</option>
-                  <option value="Electrical">Electrical</option>
-                  <option value="Housekeeping">Housekeeping</option>
-                </select>
-              </div>
-
-              <div className="pt-2 flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setTicketModalOpen(false)}
-                  className="w-1/2 h-10 text-xs rounded-xl"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="w-1/2 h-10 text-xs bg-amber-500 hover:bg-amber-600 text-white font-extrabold rounded-xl"
-                >
-                  Create Ticket
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -25,11 +25,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { useAuthStore } from '@/lib/stores/auth-store'
+import { flatNumberOf, useAuthStore } from '@/lib/stores/auth-store'
 import { apiClient } from '@/lib/api/client'
 import { ENDPOINTS } from '@/lib/api/endpoints'
 import { toast } from 'sonner'
 import { useServiceStatus } from '@/hooks/useServiceStatus'
+import type { TicketCharging, TicketTerms } from '@/lib/types/ticketCharging'
+import { ServiceCostNote, TicketCosts } from './TicketCosts'
+import { completionNotes, escalationText, failureText, isAssigned, statusLabel } from './ticketText'
 
 export interface ResidentTicket {
   id: string
@@ -48,7 +51,10 @@ export interface ResidentTicket {
   tatOption?: string
   customTatDeadline?: string | null
   resolutionNotes?: string | null
+  escalationReason?: string | null
   attachments?: string[] | Record<string, unknown> | null
+  /** What the ticket costs the resident; null when there is nothing to show. */
+  charging?: TicketCharging | null
 }
 
 interface ParsedCompletion {
@@ -78,7 +84,7 @@ function parseTicketCompletion(ticket: ResidentTicket | null): ParsedCompletion 
     atts?.completion ||
     (atts && (atts.photos || atts.audioUrl || atts.invoiceUrl || atts.amount !== undefined) ? atts : null)
 
-  const notes = comp?.resolutionNotes || ticket.resolutionNotes || null
+  const notes = comp?.resolutionNotes || completionNotes(ticket)
   const amount = comp?.amount ?? null
   const invoiceUrl = comp?.invoiceUrl || null
   const invoiceNumber = comp?.invoiceNumber || null
@@ -118,7 +124,8 @@ const IN_FLAT_DEPARTMENTS: Record<string, string[]> = {
 export default function TicketsPage() {
   const { isStopped } = useServiceStatus()
   const resident = useAuthStore((state) => state.resident)
-  const unitLabel = resident?.unitNumber ? `Flat ${resident.unitNumber}` : 'Flat A-11'
+  const flatNumber = flatNumberOf(resident)
+  const unitLabel = flatNumber ? `Flat ${flatNumber}` : 'Your flat'
 
   const [tickets, setTickets] = useState<ResidentTicket[]>([])
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'IN_PROGRESS' | 'CLOSED'>('ALL')
@@ -127,6 +134,7 @@ export default function TicketsPage() {
 
   // Modal State for Raise Ticket
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
   const [createStep, setCreateStep] = useState<1 | 2>(1)
   const [areaType, setAreaType] = useState<'IN_FLAT' | 'COMMON_AREA'>('IN_FLAT')
   const [department, setDepartment] = useState('')
@@ -149,7 +157,17 @@ export default function TicketsPage() {
   const [isEscalating, setIsEscalating] = useState(false)
 
   const [apiDepartments, setApiDepartments] = useState<
-    Array<{ id: string; code: string; name: string; jobCategories: Array<{ id: string; code: string; name: string }> }>
+    Array<{
+      id: string
+      code: string
+      name: string
+      jobCategories: Array<{
+        id: string
+        code: string
+        name: string
+        billing?: (TicketTerms & { plusGst: boolean }) | null
+      }>
+    }>
   >([])
 
   // Fetch departments & job categories from /api/v1/mobile/l1/tickets/departments
@@ -204,21 +222,22 @@ export default function TicketsPage() {
 
   // Filtered Tickets list based on active tab
   const filteredTickets = tickets.filter((t) => {
-    if (activeFilter === 'IN_PROGRESS')
-      return t.status === 'IN_PROGRESS' || t.status === 'OPEN' || t.status === 'ON_HOLD'
-    if (activeFilter === 'CLOSED') return t.status === 'CLOSED' || t.status === 'RESOLVED'
+    if (activeFilter === 'IN_PROGRESS') return t.status !== 'CLOSED'
+    if (activeFilter === 'CLOSED') return t.status === 'CLOSED'
     return true
   })
 
   // Handle New Ticket Submit matching standardized web payload format
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isCreating) return
     const issueTitle = title.trim() || `${department} - ${category}`
 
     const activeDeptObj = apiDepartments.find((d) => d.name === department)
     const activeJobCatObj = activeDeptObj?.jobCategories.find((j) => j.name === category)
 
     try {
+      setIsCreating(true)
       const res = await apiClient.post(ENDPOINTS.tickets.create, {
         areaType,
         departmentId: activeDeptObj?.id || null,
@@ -235,33 +254,15 @@ export default function TicketsPage() {
         setTickets([res.data.data, ...tickets])
         toast.success(`Ticket #${res.data.data.ticketNumber} created successfully!`)
       }
-    } catch {
-      // Local fallback creation if server unreachable
-      const formattedCategory = areaType === 'COMMON_AREA' ? `Common Area - ${department}` : `In-Flat (${department})`
-      const newTicket: ResidentTicket = {
-        id: `tck-${Date.now()}`,
-        ticketNumber: `${new Date().getMonth() + 1}${new Date().getDate()}-${Math.floor(1000 + Math.random() * 9000)}-RME-${Math.floor(100 + Math.random() * 900)}`,
-        title: issueTitle,
-        description: description.trim(),
-        category: formattedCategory,
-        subCategory: category,
-        priority,
-        status: 'OPEN',
-        createdAt: new Date().toISOString(),
-        unitNumber: areaType === 'COMMON_AREA' ? 'Common Area' : resident?.unitNumber || 'A-11',
-        areaType,
-        assignedTo: 'Unassigned',
-        tatOption: '1-2 hour',
-      }
-      setTickets([newTicket, ...tickets])
-      toast.success(
-        `Ticket #${newTicket.ticketNumber} created for ${areaType === 'COMMON_AREA' ? 'Common Area' : unitLabel}!`,
-      )
-    } finally {
       setTitle('')
       setDescription('')
       setIsCreateModalOpen(false)
       setCreateStep(1)
+    } catch (err) {
+      // The form stays open with what was typed, to try again.
+      toast.error(failureText(err, 'Your ticket was not raised.'))
+    } finally {
+      setIsCreating(false)
     }
   }
 
@@ -290,14 +291,8 @@ export default function TicketsPage() {
       setSelectedTicket((prev) => (prev ? { ...prev, tatOption: displayTat, customTatDeadline: customDeadline } : null))
       toast.success(`TAT updated successfully to ${displayTat}`)
       setIsTatModalOpen(false)
-    } catch {
-      // Local state fallback
-      const displayTat = tatDate ? `Custom: ${tatDate} ${tatTime}` : selectedTatPreset
-      const updatedList = tickets.map((t) => (t.id === selectedTicket.id ? { ...t, tatOption: displayTat } : t))
-      setTickets(updatedList)
-      setSelectedTicket((prev) => (prev ? { ...prev, tatOption: displayTat } : null))
-      toast.success(`TAT updated to ${displayTat}`)
-      setIsTatModalOpen(false)
+    } catch (err) {
+      toast.error(failureText(err, 'The TAT was not updated.'))
     } finally {
       setIsUpdatingTat(false)
     }
@@ -319,15 +314,13 @@ export default function TicketsPage() {
         priority: escalationPriority,
       })
 
-      const reasonNote = `[ESCALATED]: ${escalationReason.trim()}`
-
       // Update local state
       const updatedList = tickets.map((t) =>
         t.id === selectedTicket.id
           ? {
               ...t,
               priority: escalationPriority,
-              resolutionNotes: t.resolutionNotes ? `${t.resolutionNotes}\n${reasonNote}` : reasonNote,
+              escalationReason: escalationReason.trim(),
             }
           : t,
       )
@@ -337,38 +330,15 @@ export default function TicketsPage() {
           ? {
               ...prev,
               priority: escalationPriority,
-              resolutionNotes: prev.resolutionNotes ? `${prev.resolutionNotes}\n${reasonNote}` : reasonNote,
+              escalationReason: escalationReason.trim(),
             }
           : null,
       )
       toast.success(`Ticket escalated to ${escalationPriority} priority!`)
       setIsEscalateModalOpen(false)
       setEscalationReason('')
-    } catch {
-      // Local state fallback
-      const reasonNote = `[ESCALATED]: ${escalationReason.trim()}`
-      const updatedList = tickets.map((t) =>
-        t.id === selectedTicket.id
-          ? {
-              ...t,
-              priority: escalationPriority,
-              resolutionNotes: t.resolutionNotes ? `${t.resolutionNotes}\n${reasonNote}` : reasonNote,
-            }
-          : t,
-      )
-      setTickets(updatedList)
-      setSelectedTicket((prev) =>
-        prev
-          ? {
-              ...prev,
-              priority: escalationPriority,
-              resolutionNotes: prev.resolutionNotes ? `${prev.resolutionNotes}\n${reasonNote}` : reasonNote,
-            }
-          : null,
-      )
-      toast.success(`Ticket escalated to ${escalationPriority} priority!`)
-      setIsEscalateModalOpen(false)
-      setEscalationReason('')
+    } catch (err) {
+      toast.error(failureText(err, 'Your ticket was not escalated.'))
     } finally {
       setIsEscalating(false)
     }
@@ -377,6 +347,10 @@ export default function TicketsPage() {
   // Categories list based on current active areaType & department
   const availableCategories =
     areaType === 'COMMON_AREA' ? COMMON_AREA_DEPARTMENTS[department] || [] : IN_FLAT_DEPARTMENTS[department] || []
+
+  const categoryTerms = apiDepartments
+    .find((d) => d.name === department)
+    ?.jobCategories.find((j) => j.name === category)?.billing
 
   return (
     <div className="space-y-4 pb-8 font-sans select-none">
@@ -429,7 +403,7 @@ export default function TicketsPage() {
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          Active ({tickets.filter((t) => t.status !== 'CLOSED' && t.status !== 'RESOLVED').length})
+          Active ({tickets.filter((t) => t.status !== 'CLOSED').length})
         </button>
         <button
           type="button"
@@ -440,7 +414,7 @@ export default function TicketsPage() {
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          Closed ({tickets.filter((t) => t.status === 'CLOSED' || t.status === 'RESOLVED').length})
+          Closed ({tickets.filter((t) => t.status === 'CLOSED').length})
         </button>
       </div>
 
@@ -458,7 +432,7 @@ export default function TicketsPage() {
           </Card>
         ) : (
           filteredTickets.map((t) => {
-            const isClosed = t.status === 'CLOSED' || t.status === 'RESOLVED'
+            const isClosed = t.status === 'CLOSED'
             const isCommon = t.areaType === 'COMMON_AREA' || t.unitNumber === 'Common Area'
 
             return (
@@ -497,12 +471,12 @@ export default function TicketsPage() {
                       className={`text-[10px] font-extrabold border-none px-2 py-0.5 ${
                         isClosed
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : t.status === 'IN_PROGRESS'
+                          : t.status !== 'OPEN'
                             ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300'
                             : 'bg-blue-100 text-[#005390] dark:bg-blue-950 dark:text-blue-300'
                       }`}
                     >
-                      {isClosed ? 'Closed' : t.status === 'IN_PROGRESS' ? 'In Progress' : 'Open'}
+                      {statusLabel(t.status)}
                     </Badge>
                   </div>
 
@@ -633,7 +607,11 @@ export default function TicketsPage() {
 
                 <Button
                   type="button"
-                  onClick={() => setCreateStep(2)}
+                  onClick={() => {
+                    // The area is preselected, so its department may not have been filled in yet
+                    if (!department) handleSelectAreaType(areaType)
+                    setCreateStep(2)
+                  }}
                   className="w-full mt-2 bg-[#005390] hover:bg-[#004273] text-white font-extrabold text-xs rounded-xl py-2.5 shadow-sm cursor-pointer"
                 >
                   Next: Department & Issue Details <ChevronRight className="w-4 h-4 ml-1" />
@@ -689,6 +667,8 @@ export default function TicketsPage() {
                   </select>
                 </div>
 
+                {categoryTerms && <ServiceCostNote terms={categoryTerms} plusGst={categoryTerms.plusGst} />}
+
                 {/* Priority Selection */}
                 <div className="space-y-1">
                   <div className="font-bold text-foreground">3. Priority Level</div>
@@ -738,9 +718,10 @@ export default function TicketsPage() {
                   </Button>
                   <Button
                     type="submit"
+                    disabled={isCreating}
                     className="flex-1 bg-[#005390] hover:bg-[#004273] text-white rounded-xl text-xs font-bold shadow-sm"
                   >
-                    Submit Ticket
+                    {isCreating ? 'Submitting...' : 'Submit Ticket'}
                   </Button>
                 </div>
               </form>
@@ -760,10 +741,12 @@ export default function TicketsPage() {
                   <TicketIcon className="w-4 h-4" />
                 </div>
                 <span className="font-mono font-extrabold text-sm text-foreground">{selectedTicket.ticketNumber}</span>
-                {selectedTicket.priority === 'HIGH' || selectedTicket.priority === 'CRITICAL' ? (
+                {escalationText(selectedTicket) ? (
                   <Badge className="bg-red-500 text-white text-[9px] font-black animate-pulse">
                     ESCALATED ({selectedTicket.priority})
                   </Badge>
+                ) : selectedTicket.priority === 'HIGH' || selectedTicket.priority === 'CRITICAL' ? (
+                  <Badge className="bg-red-500 text-white text-[9px] font-black">{selectedTicket.priority}</Badge>
                 ) : null}
               </div>
 
@@ -775,7 +758,7 @@ export default function TicketsPage() {
                       : 'bg-amber-100 text-amber-800'
                   }`}
                 >
-                  {selectedTicket.status === 'CLOSED' ? 'Closed' : 'In Progress'}
+                  {statusLabel(selectedTicket.status)}
                 </Badge>
                 <button
                   type="button"
@@ -790,18 +773,12 @@ export default function TicketsPage() {
             {/* Stepper Timeline Box */}
             <div className="border border-dashed border-border rounded-2xl p-4 bg-muted/30 space-y-3">
               {(() => {
-                const isStep2Done = Boolean(
-                  selectedTicket.assignedToUserId ||
-                  selectedTicket.assignedTo ||
-                  selectedTicket.status === 'IN_PROGRESS' ||
-                  selectedTicket.status === 'RESOLVED' ||
-                  selectedTicket.status === 'CLOSED',
-                )
+                const isStep2Done = isAssigned(selectedTicket)
                 const isStep3Done =
                   selectedTicket.status === 'IN_PROGRESS' ||
                   selectedTicket.status === 'RESOLVED' ||
                   selectedTicket.status === 'CLOSED'
-                const isStep4Done = selectedTicket.status === 'RESOLVED' || selectedTicket.status === 'CLOSED'
+                const isStep4Done = selectedTicket.status === 'CLOSED'
 
                 const stepIndex = isStep4Done ? 3 : isStep3Done ? 2 : isStep2Done ? 1 : 0
                 const activeWidthPercent = (stepIndex / 3) * 75
@@ -921,12 +898,12 @@ export default function TicketsPage() {
                 <span className="font-bold">{selectedTicket.assignedTo || 'Unassigned'}</span>
               </div>
 
-              {selectedTicket.resolutionNotes && (
+              {escalationText(selectedTicket) && (
                 <div className="p-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl text-[11px] font-medium text-amber-900 dark:text-amber-200">
                   <span className="font-bold flex items-center gap-1 text-amber-700 dark:text-amber-400">
                     <ShieldAlert className="w-3.5 h-3.5" /> Escalation Notes:
                   </span>
-                  <p className="mt-0.5 whitespace-pre-line">{selectedTicket.resolutionNotes}</p>
+                  <p className="mt-0.5 whitespace-pre-line">{escalationText(selectedTicket)}</p>
                 </div>
               )}
             </div>
@@ -938,6 +915,8 @@ export default function TicketsPage() {
                 {selectedTicket.description || selectedTicket.title}
               </p>
             </div>
+
+            {selectedTicket.charging && <TicketCosts charging={selectedTicket.charging} />}
 
             {/* Work Resolution & Completion Section (Invoice, Voice Note, Photos, Notes) */}
             {(() => {
@@ -951,7 +930,7 @@ export default function TicketsPage() {
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       <span className="text-xs font-bold text-foreground">Completion Report</span>
                     </div>
-                    {comp.amount !== null && comp.amount !== undefined && (
+                    {!selectedTicket.charging && comp.amount !== null && comp.amount !== undefined && (
                       <Badge className="bg-emerald-600 text-white text-[11px] font-mono">
                         ₹{typeof comp.amount === 'number' ? comp.amount.toLocaleString('en-IN') : comp.amount}
                       </Badge>

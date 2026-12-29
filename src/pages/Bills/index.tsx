@@ -4,31 +4,11 @@ import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useBills } from '@/hooks/useBills'
 import { billingService } from '@/lib/services/billingService'
-import type { Bill, BillStatus } from '@/lib/types/billing'
+import { billPeriod, billStatus, day, inr } from '@/lib/billing'
+import type { Bill } from '@/lib/types/billing'
 import { cn } from '@/lib/utils'
 
 type ApiError = { response?: { data?: { message?: string } } }
-
-const inr = (n: number) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-
-const day = (value: string | null) =>
-  value
-    ? new Date(value.length === 10 ? `${value}T00:00:00` : value).toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : ''
-
-const STATUS: Partial<Record<BillStatus, { label: string; className: string }>> = {
-  PENDING: { label: 'Due', className: 'bg-amber-500/10 text-amber-700' },
-  OVERDUE: { label: 'Overdue', className: 'bg-rose-500/10 text-rose-600' },
-  PARTIALLY_PAID: { label: 'Part paid', className: 'bg-blue-500/10 text-blue-700' },
-  PAID: { label: 'Paid', className: 'bg-emerald-500/10 text-emerald-700' },
-  CARRY_FORWARDED: { label: 'Moved to a later bill', className: 'bg-purple-500/10 text-purple-700' },
-  OBSOLETE: { label: 'Moved to a later bill', className: 'bg-purple-500/10 text-purple-700' },
-}
 
 /** Owed now: unpaid bills whose balance hasn't moved to a later bill. */
 const isOpen = (bill: Bill) => ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes(bill.status)
@@ -37,7 +17,7 @@ const isOpen = (bill: Bill) => ['PENDING', 'PARTIALLY_PAID', 'OVERDUE'].includes
 const BillCard = ({ bill, oldFlat = false }: { bill: Bill; oldFlat?: boolean }) => {
   const [expanded, setExpanded] = useState(false)
   const [opening, setOpening] = useState<string | null>(null)
-  const status = STATUS[bill.status] ?? { label: bill.status, className: 'bg-muted text-muted-foreground' }
+  const status = billStatus(bill.status)
 
   const openPdf = async (key: string, receiptId?: string) => {
     const tab = window.open('', '_blank')
@@ -61,10 +41,8 @@ const BillCard = ({ bill, oldFlat = false }: { bill: Bill; oldFlat?: boolean }) 
           <FileText className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold text-foreground">
-              {day(bill.startDate)} – {day(bill.endDate)}
-            </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p className="text-sm font-bold text-foreground">{billPeriod(bill.startDate, bill.endDate)}</p>
             <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', status.className)}>
               {status.label}
             </span>

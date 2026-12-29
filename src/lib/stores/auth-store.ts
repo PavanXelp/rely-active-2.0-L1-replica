@@ -10,9 +10,15 @@ export interface ResidentUser {
   locId?: string
   unitNumber?: string
   unitId?: string
+  /** Login sends the flat here. */
+  unit?: { unit_number?: string } | null
   propertyName?: string
   locationName?: string
 }
+
+/** The resident's flat number, or null when it is not known. */
+export const flatNumberOf = (resident: Pick<ResidentUser, 'unit' | 'unitNumber'> | null): string | null =>
+  resident?.unit?.unit_number || resident?.unitNumber || null
 
 type AuthState = {
   token: string | null
