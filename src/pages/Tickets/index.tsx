@@ -112,12 +112,12 @@ function parseTicketCompletion(ticket: ResidentTicket | null): ParsedCompletion 
 
 // Primary Departments & Job Categories Mapping
 const COMMON_AREA_DEPARTMENTS: Record<string, string[]> = {
-  'Repair & Maintenance': ['Electrical', 'Carpentry', 'Plumbing', 'Miscellaneous'],
+  'Repair & Maintenance': ['Electrical', 'Carpentry', 'Plumbing', 'Information Technology', 'Miscellaneous'],
   Concierge: ['Housekeeping', 'Laundry', 'Customer Support', 'Transportation', 'Others'],
 }
 
 const IN_FLAT_DEPARTMENTS: Record<string, string[]> = {
-  'Repair & Maintenance': ['Electrical', 'Carpentry', 'Plumbing', 'Miscellaneous'],
+  'Repair & Maintenance': ['Electrical', 'Carpentry', 'Plumbing', 'Information Technology', 'Miscellaneous'],
   Concierge: ['Housekeeping', 'Laundry', 'Customer Support', 'Transportation', 'Others'],
 }
 
